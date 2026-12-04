@@ -1,6 +1,8 @@
-// json-server(도서 데이터) 통신 함수 모음
-// 서버 실행: npm run server -> http://localhost:3000/books
-export const BASE_URL = 'http://localhost:3000/books';
+// Spring Boot(도서 데이터) 통신 함수 모음
+// 서버 실행: IntelliJ에서 Spring Boot 실행
+
+// 기존 json-server(3000)에서 Spring Boot(8080)로 변경
+export const BASE_URL = 'http://localhost:8080/books';
 
 // 목록 조회 - GET /books
 export async function getBooks() {
@@ -18,17 +20,15 @@ export async function getBook(id) {
 
 // 신규 등록 - POST /books
 export async function createBook(book) {
-  const today = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD 형식
-  const newBook = {
-    ...book,
-    createdAt: book.createdAt || today,
-    updatedAt: book.updatedAt || today,
-  };
-
   const res = await fetch(BASE_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(newBook),
+
+    // 등록일과 수정일은 Backend에서 자동 기록하므로 제목과 내용만 전달
+    body: JSON.stringify({
+      title: book.title,
+      content: book.content,
+    }),
   });
   if (!res.ok) throw new Error('도서 등록에 실패했습니다.');
   return res.json();
@@ -36,14 +36,12 @@ export async function createBook(book) {
 
 // 수정 - PATCH /books/:id
 export async function updateBook(id, fields) {
-  const today = new Date().toLocaleDateString('sv-SE');
   const res = await fetch(`${BASE_URL}/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      ...fields,
-      updatedAt: today,
-    }),
+
+    // 수정일은 Backend에서 자동 갱신하므로 수정할 필드만 전달
+    body: JSON.stringify(fields),
   });
   if (!res.ok) throw new Error('도서 수정에 실패했습니다.');
   return res.json();
@@ -55,5 +53,7 @@ export async function deleteBook(id) {
     method: 'DELETE',
   });
   if (!res.ok) throw new Error('도서 삭제에 실패했습니다.');
-  return res.json();
+
+  // 교안 기준 204 No Content 응답이므로 JSON 파싱 없이 종료
+  return;
 }
