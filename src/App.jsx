@@ -25,7 +25,9 @@ import BookList from './components/BookList';
 import BookDetail from './components/BookDetail';
 import BookForm from './components/BookForm';
 import CoverGenerator from './components/CoverGenerator';
+import AuthForm from './components/AuthForm';
 import { getBooks, createBook, updateBook, deleteBook } from './api/books';
+import { getMe, login, signup, logout } from './api/auth';
 import theme, { GOLD, GOLD_LIGHT } from './theme';
 import './App.css';
 
@@ -81,8 +83,16 @@ function Sparkles() {
 // ──────────────── CRUD 기능 & 라우팅 ──────────────────────
 function BookApp() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);   // 처음 목록을 불러오는 중인지
+
+  /* 로그인 상태
+   * user : 로그인한 회원. 로그인 안 했으면 null
+   * authChecked : 앱 시작 시 /auth/me (내 정보) 확인이 끝났는지 여부
+  */
+  const [user, setUser] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
 
   // 스낵바 (성공/실패 ui)
   const [toast, setToast] = useState({ open: false, message: '', severity: 'success' });
@@ -111,6 +121,70 @@ function BookApp() {
     fetchBooks();
   }, []);
 
+  // 앱 시작 시(새로고침 포함) 로그인 상태 복원
+  // 브라우저에 세션 쿠키가 남아있으면 /auth/me가 회원 정보를 돌려줌, 없으면 401 -> 비로그인
+  useEffect(() => {
+    getMe()
+    .then((me) => setUser(me))
+    .catch(() => setUser(null))
+    .finally(() => setAuthChecked(true));
+  }, []);
+
+  // ──────── 로그인, 회원가입, 로그아웃 ─────────
+  // 로그인 성공
+  const handleLogin = async ({ username, password }, from = '/books') => {
+    try {
+      const loggedIn = await login(username, password);
+      setUser(loggedIn);
+      navigate(from, { replace: true });      // 로그인 성공했으면 뒤로가기 했을 때 로그인 페이지로 가지 않도록 방문기록에서 지금 페이지 지움.
+      showToast(`${loggedIn.nickname}님, 환영합니다!`);
+    } catch (err) {
+      console.error(err);
+      showToast(err.message || '로그인에 실패했습니다.', 'error');
+    }
+  };
+
+  // 회원가입 성공 -> 로그인까지 바로 됨
+  const handleSignup = async (fields, from = '/books') => {
+    try {
+      await signup(fields);
+    } catch (err) {
+      console.error(err);
+      showToast(err.message || '회원가입에 실패했습니다.', 'error');
+      return;
+    }
+    await handleLogin(fields, from);
+  }
+
+  // 로그아웃
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (err) {
+      console.error(err);
+    }
+    setUser(null);    // 사용자 화면에서는 로그아웃 처리된 것처럼 보이게
+    navigate('/', {replace: true});
+    showToast('로그아웃되었습니다.');
+  }
+
+  // ─────────── 등록/수정/삭제 실패 처리 ───────────
+  // 세션 없음(서버 재시작, 세션 만료 등) -> 로그인 화면으로
+  // 세션 있음 -> 권한 없음(403)이거나 다른 오류 -> 안내
+  const handleWriteError = async (err, fallbackMessage) => {
+    console.error(err);
+    try {
+      await getMe();
+    }
+    catch {   // 세션이 없을 때
+      setUser(null);    // 화면도 비로그인 상태가 됨
+      showToast('로그인이 필요합니다.', 'warning');
+      navigate('/login', {replace:true, state: {from: location.pathname}});    // 어느 화면에 있었는지 state 남김
+      return;
+    }
+    showToast(fallbackMessage, 'error');   // 세션이 있으면 fallbackMessage 출력.
+  }
+
   // ─────────────────────────────────────────────
   // 등록/수정/삭제 후에는 fetchBooks() 다시 하지 않고 (서버 재요청 안하기 위해)
   // 서버가 돌려준 결과로 books state를 직접 업데이트
@@ -127,8 +201,7 @@ function BookApp() {
       navigate('/books', { replace: true }); // replace: 뒤로가기 했을 때 폼으로 안 돌아가게. 히스토리 스택에 폼 있던 거 지우고 /books만 넣음.
       showToast(`${createdBook.title} 도서가 등록되었습니다.`);
     } catch (err) {
-      console.error(err);
-      showToast('도서 등록에 실패했습니다', 'error');
+      await handleWriteError(err, '도서 등록에 실패했습니다.'); 
     }
   };
 
@@ -142,8 +215,7 @@ function BookApp() {
       navigate(`/books/${id}`, { replace: true });
       showToast('도서 정보가 수정되었습니다.');
     } catch (err) {
-      console.error(err);
-      showToast('도서 정보 수정에 실패했습니다.', 'error');
+      await handleWriteError(err, '도서 정보 수정에 실패했습니다. 본인이 등록한 도서만 수정할 수 있어요.');
     }
   };
 
@@ -155,8 +227,7 @@ function BookApp() {
       navigate('/books', { replace: true });
       showToast('도서가 삭제되었습니다.');
     } catch (err) {
-      console.error(err);
-      showToast('도서 삭제에 실패했습니다', 'error');
+      await handleWriteError(err, '도서 삭제에 실패했습니다. 본인이 등록한 도서만 삭제할 수 있어요.');
     }
   };
 
@@ -174,14 +245,17 @@ function BookApp() {
   // 화면 주소(URL)
   //   /                 홈
   //   /books            도서 목록
-  //   /books/new        새 도서 등록
+  //   /books/new        새 도서 등록  - 로그인 필요
   //   /books/:id        도서 상세   (예: /books/3)
   //   /books/:id/edit   도서 수정   (예: /books/3/edit)
+  //   /login            로그인
+  //   /signup           회원가입
 
   return (
     <>
       <Sparkles />
-      <Header />
+      {/* Header 수정됨 */}
+      <Header user={user} authChecked={authChecked} onLogout={handleLogout}/>
       {/* position + zIndex: 반짝이 장식보다 내용이 위에 오게 */}
       <Container maxWidth="lg" sx={{ py: 4, position: 'relative', zIndex: 1 }}>
         <Routes>     {/* Routes: 하위 Route 중에 해당되는 것 하나만 골라서 화면에 보여줌 */}
@@ -192,12 +266,18 @@ function BookApp() {
           />
           <Route
             path="/books/new"
-            element={<CreatePage onSubmit={handleCreateBook} />}
+            element={
+              // 로그인 필요하므로 RequireLogin으로 감쌈
+              <RequireLogin user={user} authChecked={authChecked}>
+                <CreatePage onSubmit={handleCreateBook} />
+              </RequireLogin>
+            }
           />
           <Route
             path="/books/:id"
             element={
               <DetailPage
+                user={user}   // user 추가
                 findBook={findBook}
                 loading={loading}
                 onDelete={handleDeleteBook}
@@ -207,9 +287,20 @@ function BookApp() {
           />
           <Route
             path="/books/:id/edit"
-            element={
-              <EditPage findBook={findBook} loading={loading} onSubmit={handleUpdateBook} />
+            element={   // 로그인 필요
+              <RequireLogin user={user} authChecked={authChecked}>
+                <EditPage user={user} findBook={findBook} loading={loading} onSubmit={handleUpdateBook} />
+              </RequireLogin>
             }
+          />
+          {/* 로그인/회원가입 화면 추가 */}
+          <Route
+            path="/login"
+            element={<LoginPage user={user} authChecked={authChecked} onLogin={handleLogin} />}
+          />
+          <Route
+            path="/signup"
+            element={<SignupPage user={user} authChecked={authChecked} onSignup={handleSignup} />}
           />
           {/* 없는 주소로 들어오면 홈으로 */}
           <Route path="*" element={<Navigate to="/" replace />} />        {/* navigate(): 버튼 클릭 등 있어야, <Navigate/>: 그려지자마자 */}
@@ -233,9 +324,10 @@ function BookApp() {
 
 
 // ───────────────── 상단 헤더 ─────────────────
-function Header() {
+// 로그인에 필요한 props 추가. user:회원 or null, authChecked:로그인 상태 확인 했는지, onLogout()
+function Header({user, authChecked, onLogout}) {
   const navigate = useNavigate();      // 화면 이동 함수
-  const { pathname } = useLocation();  // 지금 주소 (예: '/books/3')   // useLocation() 객체에서 pathname만 구조 분해 할당으로 꺼냄
+  const { pathname } = useLocation();  // 지금 주소 (예: '/books/3')   // useLocation() 객체(지금 주소창에 뭐가 있는지)에서 pathname만 구조 분해 할당으로 꺼냄
 
   return (
     <AppBar position="sticky">
@@ -270,6 +362,35 @@ function Header() {
           {/* 좁은 화면(모바일)에서는 '등록'만 보이게 */}
           <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>새 도서&nbsp;</Box>등록
         </Button>
+
+        {/* 로그인 영역 */ }
+        {authChecked && (
+          user ? (
+            <>
+              {/* 좁은 화면에서는 닉네임 숨김 */}
+              <Typography
+                sx={{ ml: 2, color: GOLD_LIGHT, whiteSpace: 'nowrap', display: { xs: 'none', md: 'block' } }}
+              >
+                {user.nickname}님
+              </Typography>
+              <Button
+                color="inherit"
+                onClick={onLogout}
+                sx={{ ml: 1, color: '#F3E9E4', whiteSpace: 'nowrap', minWidth: 0, px: { xs: 1, sm: 2 } }}
+              >
+                로그아웃
+              </Button>
+            </>
+          ) : (
+            <Button
+              color="inherit"
+              onClick={() => navigate('/login')}
+              sx={{ ml: 1, fontWeight: pathname === '/login' ? 700 : 400, color: pathname === '/login' ? GOLD_LIGHT : '#F3E9E4', whiteSpace: 'nowrap', minWidth: 0, px: { xs: 1, sm: 2 } }}
+            >
+              로그인
+            </Button>
+          )
+        )}
       </Toolbar>
     </AppBar>
   );
@@ -300,6 +421,54 @@ function NotFound() {
 
 // ───────────────── 페이지들 ─────────────────
 // 각 페이지는 주소에서 id를 꺼내고, 컴포넌트에 props로 넘겨주는 역할만 함
+
+// 로그인 필요한 페이지를 위한 태그
+// 로그인 안 했으면 /login으로 보내고 원래 가려던 주소(from)를 함께 넘겨서
+// 로그인 성공 후 그 페이지로 돌아오게 함.
+function RequireLogin({user, authChecked, children}) { // children: 여는 태그와 닫는 태그 사이에 넣은 내용
+  const location = useLocation();
+  if (!authChecked) return <Loading />;   // 로그인 상태 체크하는 동안 로딩 띄움
+  if (!user) {
+    return <Navigate to="/login" replace state={{from: location.pathname}} />;
+  }
+  return children;    // 로그인되어있다면 이 태그 안의 태그를 정상적으로 보여줌.
+}
+
+// 로그인 페이지
+function LoginPage({user, authChecked, onLogin}) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from || '/books';    // location.state.from(어디로 돌아갈지) 가져오는데 ? 붙여서 없으면 undefined 되게끔
+
+  if (!authChecked) return <Loading />;
+  if (user) return <Naivgate to={from} replace />;    // 이미 로그인한 사람이면 replace=true(로그인 페이지 방문 기록 남기지 말고) 바로 내보냄
+
+  return (
+    <AuthForm
+      mode="login"
+      onSubmit={(fields) => onLogin(fields, from)}
+      onSwitch={() => navigate('/signup', {state: location.state})}   // from 정보 유지
+    />
+  );
+}
+
+// 회원가입 페이지
+function SignupPage({user, authChecked, onSignup}) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from || '/books';
+
+  if (!authChecked) return <Loading />;
+  if (user) return <Navigate to={from} replace />;
+
+  return (
+    <AuthForm
+      mode="signup"
+      onSubmit={(fields) => onSignup(fields, from)}
+      onSwitch={() => navigate('/login', { state: location.state})}
+    />
+  );
+}
 
 function HomePage() {
   const navigate = useNavigate();
@@ -334,7 +503,7 @@ function CreatePage({ onSubmit }) {
   );
 }
 
-function DetailPage({ findBook, loading, onDelete, onCoverSaved }) {
+function DetailPage({ user, findBook, loading, onDelete, onCoverSaved }) {    // user 추가
   const navigate = useNavigate();
   const { id } = useParams(); // 주소 '/books/3' 에서 '3'을 꺼냄
   const book = findBook(id);
@@ -342,29 +511,37 @@ function DetailPage({ findBook, loading, onDelete, onCoverSaved }) {
   if (loading) return <Loading />;
   if (!book) return <NotFound />;
 
+  // 작성자 본인인가?
+  const isOwner = Boolean (user) && book.authorId === user.id;   // null일때도 false 되도록 Boolean 붙임
+
   return (
     <>
       <BookDetail
         book={book}
+        canEdit={isOwner}    // 본인일 때만 수정/삭제 버튼 표시하도록
         onBack={() => navigate('/books')}
         onEdit={() => navigate(`/books/${book.id}/edit`)}
         onDelete={() => onDelete(book.id)}
       />
-      <CoverGenerator
-        book={book}
-        onSaved={(imageSrc) => onCoverSaved(book.id, imageSrc)}
-      />
+      {isOwner && (      // 작성자 본인일 때만 AI 표지 저장 가능
+        <CoverGenerator
+          book={book}
+          onSaved={(imageSrc) => onCoverSaved(book.id, imageSrc)}
+        />
+      )}
     </>
   );
 }
 
-function EditPage({ findBook, loading, onSubmit }) {
+function EditPage({ user, findBook, loading, onSubmit }) {   // user 추가
   const navigate = useNavigate();
   const { id } = useParams();
   const book = findBook(id);
 
   if (loading) return <Loading />;
   if (!book) return <NotFound />;
+
+  if (book.authorId !== user?.id) return <Navigate to={`/books/${book.id}`} replace />;
 
   return (
     <BookForm
