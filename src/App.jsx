@@ -134,7 +134,7 @@ function BookApp() {
   // 로그인 성공
   const handleLogin = async ({ username, password }, from = '/books') => {
     try {
-      const loggedIn = await login(username, password);
+      const loggedIn = await login({username, password});
       setUser(loggedIn);
       navigate(from, { replace: true });      // 로그인 성공했으면 뒤로가기 했을 때 로그인 페이지로 가지 않도록 방문기록에서 지금 페이지 지움.
       showToast(`${loggedIn.nickname}님, 환영합니다!`);
@@ -441,7 +441,7 @@ function LoginPage({user, authChecked, onLogin}) {
   const from = location.state?.from || '/books';    // location.state.from(어디로 돌아갈지) 가져오는데 ? 붙여서 없으면 undefined 되게끔
 
   if (!authChecked) return <Loading />;
-  if (user) return <Naivgate to={from} replace />;    // 이미 로그인한 사람이면 replace=true(로그인 페이지 방문 기록 남기지 말고) 바로 내보냄
+  if (user) return <Navigate to={from} replace />;    // 이미 로그인한 사람이면 replace=true(로그인 페이지 방문 기록 남기지 말고) 바로 내보냄
 
   return (
     <AuthForm
