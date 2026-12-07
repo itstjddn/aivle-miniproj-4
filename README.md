@@ -85,6 +85,7 @@ KT AIVLE School 미니프로젝트 4차 Frontend — 도서를 등록·조회·�
 | 표지 생성 요청 | POST | `https://api.openai.com/v1/images/generations` | `api/openai.js` `generateCover` — OpenAI 이미지 생성 API |
 
 ### 3. 화면 경로 (브라우저 주소: `http://localhost:5173`)
+<<<<<<< Updated upstream
 
 | 화면 | 경로 | 연결 컴포넌트 | 설명 |
 |---|---|---|---|
@@ -109,3 +110,28 @@ KT AIVLE School 미니프로젝트 4차 Frontend — 도서를 등록·조회·�
   └── main.jsx      # 앱 진입점
   ```
 
+=======
+
+| 화면 | 경로 | 연결 컴포넌트 | 설명 |
+|---|---|---|---|
+| 홈 | `/` | `Home` | 서비스 소개 및 환영 화면 |
+| 도서 목록 | `/books` | `BookList` | 도서 카드 그리드 목록 및 제목 검색 |
+| 새 도서 등록 | `/books/new` | `BookForm` | 신규 도서 등록 입력 폼 |
+| 도서 상세 + AI 표지 생성 | `/books/:id` | `BookDetail`, `CoverGenerator` | 도서 본문 조회, AI 표지 생성 및 반영 |
+| 도서 수정 | `/books/:id/edit` | `BookForm` | 기존 정보가 채워진 도서 수정 폼 |
+| 미지정 경로 | `*` | 홈으로 리다이렉트 | 잘못된 주소 입력 시 홈 화면으로 이동 |
+
+## ⚙️ 동작 구조 및 상태 관리
+
+* **`App.jsx` 중앙 관리:** `books` state와 CRUD 핸들러, 라우팅, 스낵바를 한 곳에서 관리하고 하위 화면(`Home`, `BookList`, `BookDetail`, `BookForm`, `CoverGenerator`)에 `props`로 전달합니다.
+* **불변성 3패턴:** 등록 · 수정 · 삭제 후 목록 전체를 다시 불러오지 않고, 서버 응답으로 새 배열을 만들어 함수형 업데이트로 `books` state를 갱신합니다 — 등록 `[...prev, createdBook]`, 수정 `prev.map(...)`, 삭제 `prev.filter(...)`.
+* **폴더 구조:**
+  ```text
+  src/
+  ├── api/          # books.js (CRUD), openai.js (표지 생성 → Data URL 반환)
+  ├── components/   # Home, BookList, BookCover, BookDetail, BookForm, CoverGenerator
+  ├── theme.js      # MUI 테마 (색상 · 폰트 · 모서리)
+  ├── App.jsx       # 도서 state · CRUD · 라우팅 · 스낵바
+  └── main.jsx      # 앱 진입점
+  ```
+>>>>>>> Stashed changes
