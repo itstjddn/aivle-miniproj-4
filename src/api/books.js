@@ -22,6 +22,7 @@ export async function getBook(id) {
 export async function createBook(book) {
   const res = await fetch(BASE_URL, {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
 
     // 등록일과 수정일은 Backend에서 자동 기록하므로 제목과 내용만 전달
@@ -38,6 +39,7 @@ export async function createBook(book) {
 export async function updateBook(id, fields) {
   const res = await fetch(`${BASE_URL}/${id}`, {
     method: 'PATCH',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
 
     // 수정일은 Backend에서 자동 갱신하므로 수정할 필드만 전달
@@ -51,6 +53,7 @@ export async function updateBook(id, fields) {
 export async function deleteBook(id) {
   const res = await fetch(`${BASE_URL}/${id}`, {
     method: 'DELETE',
+    credentials: 'include'
   });
   if (!res.ok) throw new Error('도서 삭제에 실패했습니다.');
 
