@@ -74,8 +74,4 @@
 @media (prefers-reduced-motion: reduce) {
   .sparkle { animation: none; opacity: 0.6; }
   .fade-up { animation: none; }
-<<<<<<< Updated upstream
 }
-=======
-}
->>>>>>> Stashed changes
