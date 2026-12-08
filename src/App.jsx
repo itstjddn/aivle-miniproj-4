@@ -46,7 +46,7 @@ export default function App() {
 }
 
 // ──────────────── 🎄 배경에서 반짝이는 금색 장식 ──────────────────────
-// 위치·크기·속도를 미리 정해둔 배열 (렌더링할 때마다 바뀌지 않게 컴포넌트 밖에 둠)
+// 위치, 크기, 속도를 미리 정해둔 배열 (렌더링할 때마다 바뀌지 않게 컴포넌트 밖에 둠)
 const SPARKLES = Array.from({ length: 36 }, (_, i) => ({
   left: (i * 41 + 7) % 100,             // 가로 위치 (%)
   top: (i * 67 + 13) % 100,             // 세로 위치 (%)
@@ -86,6 +86,7 @@ function BookApp() {
   const location = useLocation();
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);   // 처음 목록을 불러오는 중인지
+  const [sort, setSort] = useState('latest');     // 목록 정렬 기준
 
   /* 로그인 상태
    * user : 로그인한 회원. 로그인 안 했으면 null
@@ -107,7 +108,7 @@ function BookApp() {
   // 도서 목록 불러오기
   const fetchBooks = async () => {
     try {
-      const data = await getBooks();
+      const data = await getBooks(sort);
       setBooks(data);
     } catch (err) {
       console.error(err);
@@ -117,9 +118,10 @@ function BookApp() {
     }
   };
 
+  // 처음 열릴 때 + 정렬 기준 바뀔 때마다 다시 불러옴
   useEffect(() => {
     fetchBooks();
-  }, []);
+  }, [sort])
 
   // 앱 시작 시(새로고침 포함) 로그인 상태 복원
   // 브라우저에 세션 쿠키가 남아있으면 /auth/me가 회원 정보를 돌려줌, 없으면 401 -> 비로그인
@@ -186,9 +188,9 @@ function BookApp() {
   }
 
   // ─────────────────────────────────────────────
-  // 등록/수정/삭제 후에는 fetchBooks() 다시 하지 않고 (서버 재요청 안하기 위해)
-  // 서버가 돌려준 결과로 books state를 직접 업데이트
-  // 등록: [...prev, 새 책]   수정: prev.map(...)   삭제: prev.filter(...)
+  // 등록/수정 후에는 fetchBooks()로 현재 정렬 기준으로 재정렬된 목록을 서버에서 다시 받아옴. 
+  // 삭제 후에는 fetchBooks() 다시 하지 않고 (서버 재요청 안하기 위해) 
+  // 서버가 돌려준 결과로 books state를 직접 업데이트. 삭제: prev.filter(...)
   // async이므로 안전성 위해 함수형 업데이트.
   // 함수형 업데이트: setBooks(값) 대신 setBooks(함수)로 하면 react로부터 '지금 최신 state'를 받아서 업데이트함.
   // ─────────────────────────────────────────────
@@ -196,8 +198,9 @@ function BookApp() {
   // 신규 등록 처리 -> 목록으로
   const handleCreateBook = async (newBookData) => {
     try {
-      const createdBook = await createBook(newBookData);
-      setBooks((prev) => [...prev, createdBook]); 
+      const createdBook = await createBook(newBookData);    // DB에 새 책 저장.
+      // setBooks((prev) => [...prev, createdBook]);      // 맨 뒤에 새 책 추가하면 정렬 순서 깨짐
+      await fetchBooks();     // fetchBooks() -> getBooks(sort) -> setBooks()
       navigate('/books', { replace: true }); // replace: 뒤로가기 했을 때 폼으로 안 돌아가게. 히스토리 스택에 폼 있던 거 지우고 /books만 넣음.
       showToast(`${createdBook.title} 도서가 등록되었습니다.`);
     } catch (err) {
@@ -208,10 +211,11 @@ function BookApp() {
   // 수정 처리 -> 상세로
   const handleUpdateBook = async (id, updatedFields) => {
     try {
-      const updatedBook = await updateBook(id, updatedFields);
-      setBooks((prev) =>
-        prev.map((p) => (p.id === id ? updatedBook : p)) 
-      );
+      await updateBook(id, updatedFields);
+      // setBooks((prev) =>
+      //   prev.map((p) => (p.id === id ? updatedBook : p)) 
+      // );
+      await fetchBooks();   // 제목이 바뀌면 제목순 정렬 위치가 달라지므로 현재 정렬 기준으로 목록을 다시 받아옴
       navigate(`/books/${id}`, { replace: true });
       showToast('도서 정보가 수정되었습니다.');
     } catch (err) {
@@ -262,7 +266,7 @@ function BookApp() {
           <Route path="/" element={<HomePage />} />       {/* Route: path(주소)에 따라 element(화면) 보여줌 */}
           <Route
             path="/books"
-            element={<ListPage books={books} loading={loading} />}
+            element={<ListPage books={books} loading={loading} sort={sort} onSortChange={setSort} />}
           />
           <Route
             path="/books/new"
@@ -480,12 +484,14 @@ function HomePage() {
   );
 }
 
-function ListPage({ books, loading }) {
+function ListPage({ books, loading, sort, onSortChange }) {
   const navigate = useNavigate();
   if (loading) return <Loading />;
   return (
     <BookList
       books={books}
+      sort={sort}     // 현재 정렬 기준
+      onSortChange={onSortChange}    // 정렬 기준 바꾸는 함수. setSort
       onSelectBook={(book) => navigate(`/books/${book.id}`)}
       onCreateClick={() => navigate('/books/new')}
     />
