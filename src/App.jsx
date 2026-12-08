@@ -31,7 +31,7 @@ import { getBooks, createBook, updateBook, deleteBook } from './api/books';
 import { getMe, login, signup, logout, updateMe, deleteMe } from './api/auth';
 import theme, { GOLD, GOLD_LIGHT } from './theme';
 import './App.css';
-
+import ReviewSection from './components/ReviewSection';
 
 export default function App() {
   return (
@@ -595,6 +595,7 @@ function DetailPage({ user, findBook, loading, onDelete, onCoverSaved }) {    //
           onSaved={(imageSrc) => onCoverSaved(book.id, imageSrc)}
         />
       )}
+      <ReviewSection bookId={book.id} user={user} />
     </>
   );
 }
