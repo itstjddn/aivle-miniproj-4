@@ -9,11 +9,12 @@ import AddIcon from '@mui/icons-material/Add';
 import BookCover from './BookCover';
 import { useState } from 'react'; // useState 사용
 import TextField from '@mui/material/TextField'; // 검색창 ui
+import MenuItem from '@mui/material/MenuItem';  // 정렬 선택 항목
 
 // 도서 목록
 // 요구사항: 최소 제목 + 등록일 표시, 카드 클릭 시 상세 페이지로 이동
 // props: books(도서 배열), onSelectBook(book), onCreateClick()
-export default function BookList({ books, onSelectBook, onCreateClick }) {
+export default function BookList({ books, onSelectBook, onCreateClick, sort, onSortChange }) {
   const [search, setSearch] = useState('') // state 생성
 
   const filteredBooks = books.filter( (book) =>  // 조건 : 제목안에 검색어가 있나?
@@ -31,14 +32,27 @@ export default function BookList({ books, onSelectBook, onCreateClick }) {
           도서 등록
         </Button>
       </Stack>
-      {/* 검색창: 입력하면 search state 변경 */}
-      <TextField 
+      {/* 검색창 + 정렬 선택 한 줄에 배치 */}
+      <Stack direction="row" spacing={2} sx={{ mb:3 }}>
+        {/* 검색창: 입력하면 search state 변경 */}
+        <TextField 
           placeholder = "제목으로 검색"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           fullWidth
           sx={{ mb : 3 }}
         />
+        <TextField   // 드롭다운(선택상자)
+          select   // 글자 입력칸 -> 드롭다운으로 바뀜
+          value={sort}   // 지금 선택되어 있는 값
+          onChange={(e) => onSortChange(e.target.value)}
+          sx={{ minWidth : 140 }}
+          >
+          <MenuItem value="latest">최신순</MenuItem>     {/* 드롭다운을 열었을 때 나오는 항목 하나 */}
+          <MenuItem value="oldest">오래된순</MenuItem>
+          <MenuItem value="title">제목순</MenuItem>
+        </TextField>
+      </Stack>
       {books.length === 0 ? (
         // 책이 하나도 없을 때
         <Box sx={{ textAlign: 'center', py: 8, color: '#F3E9E4' }}>
