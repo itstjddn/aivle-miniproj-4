@@ -4,9 +4,9 @@
 // 기존 json-server(3000)에서 Spring Boot(8080)로 변경
 export const BASE_URL = 'http://localhost:8080/books';
 
-// 목록 조회 - GET /books
-export async function getBooks() {
-  const res = await fetch(BASE_URL);
+// 목록 조회 - GET /books?sort=...
+export async function getBooks(sort='latest') {
+  const res = await fetch(`${BASE_URL}?sort=${sort}`);
   if (!res.ok) throw new Error('도서 목록을 불러오지 못했습니다.');
   return res.json();
 }
