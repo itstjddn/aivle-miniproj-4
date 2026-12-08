@@ -78,3 +78,34 @@ export async function getMe() {
     }
     return response.json();
 }
+
+// 내 정보 수정 요청 (PATCH /auth/me)
+// nickname과 변경할 password(변경 시에만 입력)를 보내고 수정된 회원 정보를 반환함
+export async function updateMe({ nickname, password }) {
+    const response = await fetch(`${API_BASE_URL}/auth/me`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ nickname, password }),
+    });
+
+    if (!response.ok) {
+        throw new Error(await parseError(response));
+    }
+    return response.json();
+}
+
+// 회원 탈퇴 요청 (DELETE /auth/me)
+// 기존 비밀번호를 JSON으로 보내 검증 후 탈퇴 처리함 (성공 시 204 No Content)
+export async function deleteMe({ password }) {
+    const response = await fetch(`${API_BASE_URL}/auth/me`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ password }),
+    });
+
+    if (!response.ok && response.status !== 204) {
+        throw new Error(await parseError(response));
+    }
+}

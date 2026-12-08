@@ -82,7 +82,7 @@ export default function BookDetail({ book, canEdit = false, onBack, onEdit, onDe
                 <b>등록일</b> {book.createdAt}
               </Typography>
               {book.updatedAt && (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="text.secondary">``
                   <b>수정일</b> {book.updatedAt}
                 </Typography>
               )}

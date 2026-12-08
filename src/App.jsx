@@ -26,8 +26,9 @@ import BookDetail from './components/BookDetail';
 import BookForm from './components/BookForm';
 import CoverGenerator from './components/CoverGenerator';
 import AuthForm from './components/AuthForm';
+import ProfileForm from './components/Profileform';
 import { getBooks, createBook, updateBook, deleteBook } from './api/books';
-import { getMe, login, signup, logout } from './api/auth';
+import { getMe, login, signup, logout, updateMe, deleteMe } from './api/auth';
 import theme, { GOLD, GOLD_LIGHT } from './theme';
 import './App.css';
 
@@ -170,6 +171,30 @@ function BookApp() {
     showToast('로그아웃되었습니다.');
   }
 
+  // 회원 정보 수정
+  const handleUpdateProfile = async (fields) => {
+    try {
+      const updatedUser = await updateMe(fields);
+      setUser(updatedUser);
+      navigate('/books', { replace: true });
+      showToast('회원 정보가 수정되었습니다.');
+    } catch (err) {
+      await handleWriteError(err, err.message || '회원 정보 수정에 실패했습니다.');
+    }
+  };
+
+  // 회원 탈퇴
+  const handleDeleteAccount = async ({ password }) => {
+    try {
+      await deleteMe({ password });
+      setUser(null);
+      navigate('/', { replace: true });
+      showToast('회원 탈퇴가 완료되었습니다.');
+    } catch (err) {
+      await handleWriteError(err, err.message || '회원 탈퇴에 실패했습니다.');
+    }
+  };
+
   // ─────────── 등록/수정/삭제 실패 처리 ───────────
   // 세션 없음(서버 재시작, 세션 만료 등) -> 로그인 화면으로
   // 세션 있음 -> 권한 없음(403)이거나 다른 오류 -> 안내
@@ -254,6 +279,7 @@ function BookApp() {
   //   /books/:id/edit   도서 수정   (예: /books/3/edit)
   //   /login            로그인
   //   /signup           회원가입
+  //   /profile          회원 정보 수정 및 탈퇴 - 로그인 필요
 
   return (
     <>
@@ -305,6 +331,19 @@ function BookApp() {
           <Route
             path="/signup"
             element={<SignupPage user={user} authChecked={authChecked} onSignup={handleSignup} />}
+          />
+          {/* 회원 정보 수정 및 탈퇴 화면 */}
+          <Route
+            path="/profile"
+            element={
+              <RequireLogin user={user} authChecked={authChecked}>
+                <ProfilePage
+                  user={user}
+                  onSubmit={handleUpdateProfile}
+                  onDelete={handleDeleteAccount}
+                />
+              </RequireLogin>
+            }
           />
           {/* 없는 주소로 들어오면 홈으로 */}
           <Route path="*" element={<Navigate to="/" replace />} />        {/* navigate(): 버튼 클릭 등 있어야, <Navigate/>: 그려지자마자 */}
@@ -371,12 +410,20 @@ function Header({user, authChecked, onLogout}) {
         {authChecked && (
           user ? (
             <>
-              {/* 좁은 화면에서는 닉네임 숨김 */}
-              <Typography
-                sx={{ ml: 2, color: GOLD_LIGHT, whiteSpace: 'nowrap', display: { xs: 'none', md: 'block' } }}
+              <Button
+                color="inherit"
+                onClick={() => navigate('/profile')}
+                sx={{
+                  ml: 1,
+                  fontWeight: pathname === '/profile' ? 700 : 500,
+                  color: GOLD_LIGHT,
+                  whiteSpace: 'nowrap',
+                  minWidth: 0,
+                  px: { xs: 1, sm: 2 },
+                }}
               >
                 {user.nickname}님
-              </Typography>
+              </Button>
               <Button
                 color="inherit"
                 onClick={onLogout}
@@ -470,6 +517,19 @@ function SignupPage({user, authChecked, onSignup}) {
       mode="signup"
       onSubmit={(fields) => onSignup(fields, from)}
       onSwitch={() => navigate('/login', { state: location.state})}
+    />
+  );
+}
+
+// 회원 정보 수정 및 탈퇴 페이지
+function ProfilePage({ user, onSubmit, onDelete }) {
+  const navigate = useNavigate();
+  return (
+    <ProfileForm
+      user={user}
+      onSubmit={onSubmit}
+      onCancel={() => navigate('/books')}
+      onDelete={onDelete}
     />
   );
 }
