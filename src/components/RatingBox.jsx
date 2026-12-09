@@ -41,8 +41,8 @@ export default function RatingBox( {book, user, onRated} ) {
     }
   };
 
-  const avg = book.ratingAverage ?? 0;
-  const cnt = book.ratingCount ?? 0; 
+  const average = book.ratingAverage ?? 0;
+  const count = book.ratingCount ?? 0; 
 
   return (
     <Paper sx={{ p: { xs: 3, md: 4 }, mt: 3 }}>
