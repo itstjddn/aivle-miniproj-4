@@ -188,6 +188,7 @@ function BookApp() {
     try {
       await deleteMe({ password });
       setUser(null);
+      await fetchBooks();  // 회원 탈퇴 시 삭제된 도서가 화면에 남지 않도록 목록 갱신
       navigate('/', { replace: true });
       showToast('회원 탈퇴가 완료되었습니다.');
     } catch (err) {
