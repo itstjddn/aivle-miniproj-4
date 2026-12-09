@@ -95,6 +95,12 @@ function BookApp() {
   */
   const [user, setUser] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
+  const [skipLoginRedirect, setSkipLoginRedirect] = useState(false);
+
+  // 경로 이동이 완료되면 로그인 리다이렉트 예외 플래그 초기화
+  useEffect(() => {
+    setSkipLoginRedirect(false);
+  }, [location.pathname]);
 
   // 스낵바 (성공/실패 ui)
   const [toast, setToast] = useState({ open: false, message: '', severity: 'success' });
@@ -183,11 +189,13 @@ function BookApp() {
     }
   };
 
-  // 회원 탈퇴
+ // 회원 탈퇴
   const handleDeleteAccount = async ({ password }) => {
     try {
       await deleteMe({ password });
+      setSkipLoginRedirect(true);
       setUser(null);
+      await fetchBooks();
       navigate('/', { replace: true });
       showToast('회원 탈퇴가 완료되었습니다.');
     } catch (err) {
@@ -336,7 +344,7 @@ function BookApp() {
           <Route
             path="/profile"
             element={
-              <RequireLogin user={user} authChecked={authChecked}>
+              <RequireLogin user={user} authChecked={authChecked} skipRedirect={skipLoginRedirect}>
                 <ProfilePage
                   user={user}
                   onSubmit={handleUpdateProfile}
@@ -476,13 +484,14 @@ function NotFound() {
 // 로그인 필요한 페이지를 위한 태그
 // 로그인 안 했으면 /login으로 보내고 원래 가려던 주소(from)를 함께 넘겨서
 // 로그인 성공 후 그 페이지로 돌아오게 함.
-function RequireLogin({user, authChecked, children}) { // children: 여는 태그와 닫는 태그 사이에 넣은 내용
+function RequireLogin({ user, authChecked, skipRedirect = false, children }) {
   const location = useLocation();
-  if (!authChecked) return <Loading />;   // 로그인 상태 체크하는 동안 로딩 띄움
+  if (!authChecked) return <Loading />;
   if (!user) {
-    return <Navigate to="/login" replace state={{from: location.pathname}} />;
+    if (skipRedirect) return null;
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
-  return children;    // 로그인되어있다면 이 태그 안의 태그를 정상적으로 보여줌.
+  return children;
 }
 
 // 로그인 페이지
