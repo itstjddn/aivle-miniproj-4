@@ -6,7 +6,7 @@ import Typography from '@mui/material/Typography';
 import Rating from '@mui/material/Rating';
 import Button from '@mui/material/Button';
 import Alert from '@mui/material/Alert';
-import { getMyRating, rateBook, cancelRating } from '../api/ratings';
+import { getMyRating, rateBook, cancelRating } from '../api/rating';
 
 export default function RatingBox( {book, user, onRated} ) {
   const navigate = useNavigate();
