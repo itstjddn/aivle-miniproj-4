@@ -6,6 +6,8 @@ import Typography from '@mui/material/Typography';
 import Rating from '@mui/material/Rating';
 import Button from '@mui/material/Button';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Link from '@mui/material/Link';
 import { getMyRating, rateBook, cancelRating } from '../api/rating';
 
 export default function RatingBox( {book, user, onRated} ) {
@@ -35,7 +37,14 @@ export default function RatingBox( {book, user, onRated} ) {
         await onRated();      // 목록 다시 받아와서 별점 평균/인원수 갱신, 별점순 정렬 시 위치도 갱신
     } catch (err) {
         console.error(err);
-        setError(err.status === 401 ? '로그인이 필요합니다. 다시 로그인해주세요.' : err.message);
+        if (err.status === 401) {
+            setError(err.status === 401 ? '로그인이 필요합니다. 다시 로그인해주세요.' : err.message);
+        }
+        else if (err.status >= 500) {
+            setError('별점을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
+        } else {
+            setError(err.message);
+        }
     } finally {
         setSaving(false);
     }
@@ -73,8 +82,22 @@ export default function RatingBox( {book, user, onRated} ) {
             onChange={handleChange}
             disabled={saving}
           />
-          <Typography variant="body2" color="text.secondary">
-            {myScore ? `${myScore.toFixed(1)}점 · 취소` : '별을 눌러 평가해 주세요!'}
+          <Typography variant="body2" color="text.primary">
+            {myScore ? `${myScore.toFixed(1)}점` : '별을 눌러 평가해 주세요!'}
+            {myScore && (
+              <>
+                <Box component="span" sx={{ color: 'text.secondary', mx: 0.75 }}>|</Box>
+                <Link
+                  component="button"                                     // 눌리는 버튼이지만 생긴 건 글자
+                  underline="none"
+                  color="text.secondary"
+                  onClick={() => { if (!saving) handleChange(null, null); }}   // 저장 중엔 무시
+                  sx={{ font: 'inherit', verticalAlign: 'baseline', '&:hover': { color: 'text.primary' } }}
+                >
+                  취소
+                </Link>
+              </>
+            )}
           </Typography>
         </Stack>
       ) : (
