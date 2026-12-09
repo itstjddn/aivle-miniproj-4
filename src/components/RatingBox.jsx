@@ -83,7 +83,7 @@ export default function RatingBox( {book, user, onRated} ) {
             disabled={saving}
           />
           <Typography variant="body2" color="text.primary">
-            {myScore ? `${myScore.toFixed(1)}점` : '별을 눌러 평가해 주세요!'}
+            {myScore ? `${myScore.toFixed(1)}` : '별을 눌러 평가해 주세요!'}
             {myScore && (
               <>
                 <Box component="span" sx={{ color: 'text.secondary', mx: 0.75 }}>|</Box>
