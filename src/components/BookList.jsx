@@ -10,6 +10,7 @@ import BookCover from './BookCover';
 import { useState } from 'react'; // useState 사용
 import TextField from '@mui/material/TextField'; // 검색창 ui
 import MenuItem from '@mui/material/MenuItem';  // 정렬 선택 항목
+import Rating from '@mui/material/Rating';    // 카드에 평균 별점 표시
 
 // 도서 목록
 // 요구사항: 최소 제목 + 등록일 표시, 카드 클릭 시 상세 페이지로 이동
@@ -51,6 +52,7 @@ export default function BookList({ books, onSelectBook, onCreateClick, sort, onS
           <MenuItem value="latest">최신순</MenuItem>     {/* 드롭다운을 열었을 때 나오는 항목 하나 */}
           <MenuItem value="oldest">오래된순</MenuItem>
           <MenuItem value="title">제목순</MenuItem>
+          <MenuItem value="rating">별점순</MenuItem>      {/* 별점 평균 높은 순 */}
         </TextField>
       </Stack>
       {books.length === 0 ? (
@@ -87,6 +89,12 @@ export default function BookList({ books, onSelectBook, onCreateClick, sort, onS
                   <Typography variant="body2" color="text.secondary">
                     등록일 {book.createdAt}
                   </Typography>
+                  <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', mt: 0.5 }}>
+                    <Rating value={book.ratingAverage ?? 0} precision={0.1} size="small" readOnly />
+                    <Typography variant="body2" color="text.secondary">
+                      {(book.ratingAverage ?? 0).toFixed(1)} ({book.ratingCount ?? 0})
+                    </Typography>
+                  </Stack>
                 </CardContent>
               </CardActionArea>
             </Card>

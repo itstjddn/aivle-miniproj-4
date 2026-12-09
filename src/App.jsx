@@ -27,6 +27,7 @@ import BookForm from './components/BookForm';
 import CoverGenerator from './components/CoverGenerator';
 import AuthForm from './components/AuthForm';
 import ProfileForm from './components/Profileform';
+import RatingBox from './components/RatingBox'; 
 import { getBooks, createBook, updateBook, deleteBook } from './api/books';
 import { getMe, login, signup, logout, updateMe, deleteMe } from './api/auth';
 import theme, { GOLD, GOLD_LIGHT } from './theme';
@@ -321,6 +322,7 @@ function BookApp() {
                 loading={loading}
                 onDelete={handleDeleteBook}
                 onCoverSaved={handleCoverSaved}
+                onRated={fetchBooks}    // 별점 저장 후 목록 다시 받아오기 (별점 평균 갱신)
               />
             }
           />
@@ -485,14 +487,14 @@ function NotFound() {
 // 로그인 필요한 페이지를 위한 태그
 // 로그인 안 했으면 /login으로 보내고 원래 가려던 주소(from)를 함께 넘겨서
 // 로그인 성공 후 그 페이지로 돌아오게 함.
-function RequireLogin({ user, authChecked, skipRedirect = false, children }) {
+function RequireLogin({ user, authChecked, skipRedirect = false, children }) {     // children: 여는 태그와 닫는 태그 사이에 넣은 내용
   const location = useLocation();
-  if (!authChecked) return <Loading />;
+  if (!authChecked) return <Loading />;        // 로그인 상태 체크하는 동안 로딩 띄움
   if (!user) {
     if (skipRedirect) return null;
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
-  return children;
+  return children;        // 로그인되어있다면 이 태그 안의 태그를 정상적으로 보여줌.
 }
 
 // 로그인 페이지
@@ -579,7 +581,7 @@ function CreatePage({ onSubmit }) {
   );
 }
 
-function DetailPage({ user, findBook, loading, onDelete, onCoverSaved }) {    // user 추가
+function DetailPage({ user, findBook, loading, onDelete, onCoverSaved, onRated }) {    // user 추가, onRated 추가
   const navigate = useNavigate();
   const { id } = useParams(); // 주소 '/books/3' 에서 '3'을 꺼냄
   const book = findBook(id);
@@ -599,6 +601,8 @@ function DetailPage({ user, findBook, loading, onDelete, onCoverSaved }) {    //
         onEdit={() => navigate(`/books/${book.id}/edit`)}
         onDelete={() => onDelete(book.id)}
       />
+      {/* 별점 평균 보기 & 로그인 시 내 별점 남기기 */}
+      <RatingBox book={book} user={user} onRated={onRated} />
       {isOwner && (      // 작성자 본인일 때만 AI 표지 저장 가능
         <CoverGenerator
           book={book}
