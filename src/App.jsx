@@ -27,6 +27,7 @@ import BookForm from './components/BookForm';
 import CoverGenerator from './components/CoverGenerator';
 import AuthForm from './components/AuthForm';
 import ProfileForm from './components/Profileform';
+import RatingBox from './components/RatingBox'; 
 import { getBooks, createBook, updateBook, deleteBook } from './api/books';
 import { getMe, login, signup, logout, updateMe, deleteMe } from './api/auth';
 import theme, { GOLD, GOLD_LIGHT } from './theme';
@@ -312,6 +313,7 @@ function BookApp() {
                 loading={loading}
                 onDelete={handleDeleteBook}
                 onCoverSaved={handleCoverSaved}
+                onRated={fetchBooks}    // 별점 저장 후 목록 다시 받아오기 (별점 평균 갱신)
               />
             }
           />
@@ -569,7 +571,7 @@ function CreatePage({ onSubmit }) {
   );
 }
 
-function DetailPage({ user, findBook, loading, onDelete, onCoverSaved }) {    // user 추가
+function DetailPage({ user, findBook, loading, onDelete, onCoverSaved, onRated }) {    // user 추가, onRated 추가
   const navigate = useNavigate();
   const { id } = useParams(); // 주소 '/books/3' 에서 '3'을 꺼냄
   const book = findBook(id);
@@ -589,6 +591,8 @@ function DetailPage({ user, findBook, loading, onDelete, onCoverSaved }) {    //
         onEdit={() => navigate(`/books/${book.id}/edit`)}
         onDelete={() => onDelete(book.id)}
       />
+      {/* 별점 평균 보기 & 로그인 시 내 별점 남기기 */}
+      <RatingBox book={book} user={user} onRated={onRated} />
       {isOwner && (      // 작성자 본인일 때만 AI 표지 저장 가능
         <CoverGenerator
           book={book}
