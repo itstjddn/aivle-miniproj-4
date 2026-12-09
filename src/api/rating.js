@@ -43,4 +43,5 @@ export async function cancelRating(bookId) {
         credentials:'include',
     });
     if (!res.ok) await throwError(res, '별점을 취소하지 못했습니다.');
+    return res.json();     // handleChange에서 별점 취소 후 결과를 쓰기 때문에 return 값 필요
 }
