@@ -182,6 +182,7 @@ function BookApp() {
     try {
       const updatedUser = await updateMe(fields);
       setUser(updatedUser);
+      await fetchBooks();   // 바뀐 닉네임이 도서 목록에도 반영되도록 다시 받아옴
       navigate('/books', { replace: true });
       showToast('회원 정보가 수정되었습니다.');
     } catch (err) {
