@@ -52,13 +52,18 @@ export default function ReviewSection({ bookId, user }) {
 
             {/* 로그인했을 때만 입력창 */}
             {user ? (
-                <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
+                <Stack direction="row" spacing={1} sx={{ mb: 2, alignItems: 'flex-start' }}>
                     <TextField
                         size="small"
                         fullWidth
                         placeholder="리뷰를 입력하세요 (200자 이내)"
                         value={content}
                         onChange={(e) => setContent(e.target.value)}
+                        slotProps={{ htmlInput: {maxLength: 200 } }}
+                        helperText={`${content.length} / 200`}          // 글자 수 제한 (200자)
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleSubmit();
+                        }}                                              // 엔터키로도 리뷰 등록
                     />
                     <Button
                         variant="contained"
@@ -86,7 +91,7 @@ export default function ReviewSection({ bookId, user }) {
                 {reviews.map((r) => (
                     <Stack key={r.id} direction="row" sx={{ alignItems: 'flex-start' }}>
                         <Stack sx={{ flexGrow: 1 }}>
-                            <Typography variant="subtitle2">
+                            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                                 {r.authorNickname}{' '}
                                 <Typography component="span" variant="caption" color="text.secondary">
                                     {r.createdAt}
